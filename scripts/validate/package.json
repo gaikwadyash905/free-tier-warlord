@@ -1,0 +1,12 @@
+{
+  "name": "opencode-config-validate",
+  "private": true,
+  "type": "module",
+  "description": "Validates this config against the real @opencode/schema decoders (see validate.mjs).",
+  "dependencies": {
+    "@opencode/schema": "2.4.2",
+    "effect": "4.1.0",
+    "gray-matter": "^4.0.3",
+    "jsonc-parser": "^3.3.1"
+  }
+}

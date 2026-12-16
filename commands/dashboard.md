@@ -15,6 +15,9 @@ Git changes and diff:
 Top-level sessions (newest first):
 !`opencode session list 2>/dev/null | head -n 15`
 
+Agent ledger (running / done / failed):
+!`python3 ~/.config/opencode/scripts/ledger.py status 2>&1 | head -n 20`
+
 Agent worktrees and branches:
 !`git worktree list 2>/dev/null | head -n 10`
 !`git branch --list 'agent/*' 2>/dev/null | head -n 10`

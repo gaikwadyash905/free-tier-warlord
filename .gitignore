@@ -1,13 +1,18 @@
 # === Secrets & Runtime State ===
+keys.json
 service.json
 memory.json
 *.log
 log/
 logs/
 
+# === Agent worktrees & scratch ===
+.scratch/
+
 # === Package Managers ===
 node_modules/
 package.json
+!scripts/validate/package.json
 package-lock.json
 bun.lock
 yarn.lock

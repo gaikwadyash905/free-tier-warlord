@@ -1,70 +1,72 @@
-# free-tier-warlord v1
+# OpenCode multi-agent config
 
-> Squeezing million AI agents, billion MCP servers, and a parallel worktree build system out of $0.00/month in API costs. Zero-retention model routing because I'm paranoid, not paying.
+One orchestrator that runs a team of agents in parallel, free to run on NVIDIA NIM's trial tier. You talk only to the orchestrator.
 
-One assistant you talk to (the orchestrator). It answers simple things itself and sends bigger jobs to a team of specialists: coding, design, physics/maths, medical, music, security, research and everyday work. Free models only, plain files, a few small optional scripts. Built for long runs: medical document analysis, physics simulations, large projects, security work and the everyday stuff.
+## How it works
 
-The "million agents, billion MCP servers" is the dream; today it's 13 agents, 10 MCP servers, and a worktree system that runs up to two coders in parallel. The paranoid part, precisely: builder, architect, sec, scientist, `private` and `medical` run on a zero-retention model. The orchestrator and the light agents run on NVIDIA's free endpoint, which may keep what you send, so anything sensitive goes to `private` (Tab). The Privacy table below says who sees what.
+1. You describe a goal. The orchestrator splits it into independent pieces **and launches all of them at once, without being asked** (coders, 3D, PCB, research, ...).
+2. Every coder works in its **own git worktree on its own branch** (`agent/<task>`, under `.scratch/wt/`), only on files it owns.
+3. A ledger (`scripts/ledger.py`) records every launched agent. The orchestrator **does not proceed until every agent has reported**: it ends its turn after launching, and each agent's result wakes it; it checks the ledger and goes back to waiting until the barrier is open. `plugins/barrier.ts` backs this up by refusing `integrator` launches and merge commands while agents are still running.
+4. When all coders are done, **one `integrator` agent** verifies each branch stayed in its files, merges them all into `agent/integration-<goal>`, wires shared files, and runs the full tests.
+5. `reviewer` + `tester` (+ `security-tester`) check the integration branch in parallel. You get a report and one fast-forward command. Nothing is ever pushed, and your branch only moves when you approve.
 
-**Honest status:** written and checked offline (`scripts/smoke.sh`), never run live. No free model matches the newest Opus. In one independent benchmark write-up, DeepSeek V4.1 Flash, the best free model I found, scored 73% against Opus 5.5's 87%, about Sonnet level. The design makes up for the gap with a small prompt, one specialist per job, test-first work, an independent reviewer and a verify step.
+## Agents (19)
 
-```
-opencode.jsonc  providers, models, MCP servers, permissions, hard policies
-AGENTS.md       32 lines every agent follows
-agents/         orchestrator (default), private (Tab); architect builder tester reviewer sec researcher scientist medical designer music daily
-commands/       32 slash commands (shortcuts, never required)
-skills/         19 on-demand checklists
-plugins/        guardrails.ts (blocks catastrophic shell commands), local-title.ts (session titles made locally)
-scripts/        models.sh (health check + failover), redact.py, lint-config.py, smoke.sh
-install.sh      backs up and installs into ~/.config/opencode
-```
-
-## Install
-```bash
-./install.sh --dry-run   # see what it will do
-./install.sh             # backs up ~/.config/opencode first, runs the config lint
-```
-Then `/connect` -> NVIDIA NIM -> paste `nvapi-...`, and run `~/.config/opencode/scripts/models.sh check`. Zen free models (`opencode/...`) need no key. Optional keys: `GROQ_API_KEY` (failover), `OPENROUTER_API_KEY` (image generation).
-
-## Models
-| Agent | Model | Why |
+| Agent | Role | Model |
 |---|---|---|
-| builder, architect, sec, scientist | `opencode/deepseek-v4.1-flash-free` | best free coding/agent scores in both write-ups I found (DeepSWE 74 vs GLM 63; Bito's own runs 73 vs 66); Zen states zero retention |
-| reviewer | `nvidia/nemotron-ultra` | a different model family from builder, so it doesn't share its blind spots |
-| orchestrator, researcher, tester, designer, music, daily | `nvidia/glm-5-3-flash` | your choice: fast, tool use, 200K context |
-| private, medical | `opencode/deepseek-v4.1-flash-free` | zero retention, text only |
-| titles | `local-title` plugin, else `nvidia/glm-5-3-flash` | see Privacy |
+| `orchestrator` | plans, fans out, waits, reports. Never edits code | Kimi K3.1 Pro |
+| `coder-a..d` | implement in their own worktree | Laguna XS 2.1, MiniMax M3.1 Flash, GLM 5.3 Flash, Mistral Large 4 |
+| `integrator` | the single merge + verify agent | Nemotron 3 Ultra |
+| `designer-3d` | **Blender** via the Blender MCP; looks at its own viewport; CAD, STL/STEP, DFM | Kimi K3.1 Pro (vision) |
+| `electronics` | **KiCad** via the KiCad MCP: schematic, PCB, ERC/DRC, BOM, Gerbers, firmware plan | Nemotron 3 Ultra |
+| `reviewer`, `tester`, `security-tester`, `architect` | verification and design | Kimi, GLM Flash, Nemotron Ultra |
+| `researcher`, `scientist`, `ai-systems`, `designer`, `medical`, `music`, `daily` | specialists | see `MODEL-ROUTING.md` |
 
-Benchmarks are vendor-reported or from one reviewer, not mine. Free lists change often (GLM 5.3 was added to and dropped from NIM several times in October), so don't trust this table: run the check below.
+Slash commands: `/design`, `/parallel`, `/feature`, `/teamwork`, `/grill-me`, `/boost`, `/compact`, `/schedule`, `/proxy`, `/3d`, `/electronics`, `/status`, `/merge`, `/panel`, `/race`, `/test`, `/review`, and more (`commands/`).
 
-## Failover
+## NIM Resilience Proxy (optional, recommended)
+To handle NVIDIA NIM's ~40 requests/minute shared limit, rotate multiple keys (`NVIDIA_API_KEYS=k1,k2` or `~/.config/opencode/keys.json`), and fall back to OpenRouter `:free` or local Ollama on exhaustion:
 ```bash
-scripts/models.sh check      # real tool-call test of every model in use: PASS/FAIL
-scripts/models.sh fallback   # replaces each failing model by its fallback
-scripts/models.sh use FROM TO
+bash ~/.config/opencode/scripts/models.sh proxy on      # starts scripts/nim-proxy.py & routes NIM through 127.0.0.1:11435
+bash ~/.config/opencode/scripts/models.sh proxy status  # live RPM, retries, key rotations, fallbacks
+bash ~/.config/opencode/scripts/models.sh proxy off     # restore direct NIM URL and stop proxy
 ```
-Fallback chain: GLM -> Zen DeepSeek -> NIM DeepSeek -> Groq `gpt-oss-120b` (needs `GROQ_API_KEY`). `private` and `medical` are never moved to a provider that keeps data unless you pass `--force`. NIM's own `deepseek-v4-1-flash` has conflicting evidence (EOL error on 2026-11-17, probe says free on 2026-11-19), so it is declared but only used as a fallback. MiniMax M3.1 Flash is declared (`nvidia/minimax-m3-1-flash`) but unused: tool calling is unconfirmed. Don't use `opencode/glm-5.3-flash-free` (deprecated on Zen).
 
-## Privacy
-| Where | Who may keep your text |
-|---|---|
-| orchestrator, researcher, tester, designer, music, daily, reviewer (`nvidia/*`) | NVIDIA's terms allow improving its products and say not to send sensitive data. I did not read the trial terms themselves. |
-| builder, architect, sec, scientist, private, medical (Zen DeepSeek) | Zen states zero retention, read on 2026-11-22. Re-check before relying on it. |
+## Setup
 
-Medical files are redacted locally by `scripts/redact.py` before any model reads them (names, relatives, doctors, hospitals, addresses, phone, email, IDs, dates; keeps age, sex and all values and ranges). Names inside free text can slip through, so skim the copy. Session titles: `local-title.ts` builds them on your machine; if that hook doesn't work in your OpenCode version, the title falls back to the GLM model and your first message goes to NVIDIA, even in `private`. Music stays off web tools. Canva is off (needs an account, edits real designs); image generation needs an OpenRouter key.
+**1. Install** (back up any existing config first):
+```bash
+cp -r ~/.config/opencode ~/.config/opencode.bak 2>/dev/null
+mkdir -p ~/.config/opencode && cp -r ./. ~/.config/opencode/
+```
+**2. Key:** create a free NVIDIA NIM key at <https://build.nvidia.com/> and `export NVIDIA_API_KEY=...` (shell profile). Optional: `OPENROUTER_API_KEY` for a manual fallback.
 
-## What's in the box
-- **Verify loop:** `/tdd`, `/fix-build`, `/verify-all` (build, types, lint, tests, secrets scan, audit), then `reviewer`. Skills `tdd`, `build-fix`, `refactor-and-docs`, `coding-standards`.
-- **Memory without clutter:** `PLAN.md` and `CONTEXT.md` load every session; `/learn` proposes lessons and saves only what you approve; `/context-budget` shows what is loaded.
-- **Parallel coders:** one worktree and `agent/<task>` branch each, tracked in `PLAN.md`; `/branches`, `/dashboard`; nothing is pushed.
-- **MCP:** context7, deepwiki, thinking, memory, mermaid, excalidraw, mitre, playwright, devtools, Parallel (keyless search backup). Canva off.
-- **Guardrails:** catastrophic shell commands denied through the documented permission hook (rules tested by `scripts/test-guardrails.mjs`).
+**3. Blender (3D agent)**: install Blender 3.0+ and `uv`, then once: `uvx mcp-for-blender install-addon` and enable *Interface: MCP for Blender* in Preferences > Add-ons. Each session: 3D viewport > `N` > *MCP for Blender* > **Start MCP Server**.
 
-## Compared with everything-claude-code
-Copied as ideas: plan -> test -> implement -> review -> verify loop, language standards loaded on demand, build-fix and refactor skills, context budget, approved-only learning, install script, hooks. Not copied: 72 agents, 328 skills and 99 commands. A weak model routes worse with a long list, so this keeps 13 agents.
+**4. KiCad (PCB agent)**: install KiCad 9+ (`kicad-cli` must be on PATH) and `uv`. The server (`kicad-mcp-pro`) starts on demand and needs Python 3.13, which `uvx` downloads on first run (the first start is slow; the timeout is 5 minutes).
 
-## Limits
-- Nothing was run live; model ids, free status and privacy terms came from docs and articles on 2026-11-22.
-- The plugin API is only partly documented. Guardrails uses the documented deny hook; `local-title` guesses the event fields and does nothing if they're wrong. There are no automatic post-edit lint hooks because I couldn't confirm a safe way to do them.
-- Free tiers rate-limit (NIM about 40 requests a minute shared), so slow is normal: the orchestrator waits instead of relaunching.
-- Pushing and publishing are always left to you.
+**5. Check:**
+```bash
+bash ~/.config/opencode/scripts/smoke.sh            # offline checks
+opencode agent list && opencode mcp list             # what OpenCode itself loaded
+bash ~/.config/opencode/scripts/models.sh check      # real tool-call probe of each model
+```
+Optional full schema validation: `cd ~/.config/opencode/scripts/validate && npm install --ignore-scripts && node validate.mjs ..`
+
+Use it in a git repository with at least one commit (worktrees start from the last commit).
+
+## Limits you should know
+
+- **One shared rate limit.** NIM's trial is about 40 requests/minute for the whole account and every agent shares it. The orchestrator caps itself at 6 running agents (4 coders). Heavy parallel runs will slow down; that is the price of free.
+- **NIM is a credit-based trial** for development use, with phone verification. Free quotas and terms change; check yours.
+- **Everything is hosted.** Prompts, code, images and tool output go to NVIDIA. There is no private mode. Do not send credentials, patient data, client-confidential material or unreleased IP without reading the terms; the orchestrator asks first.
+- **One Blender and one KiCad server**, so only one `designer-3d` and one `electronics` agent run at a time. They run in parallel with everyone else. Blender's `execute_blender_code` runs arbitrary Python inside Blender; the agent is confined by prompt and permissions only.
+- **The barrier is prompt + ledger + a fail-open plugin.** It cannot physically stop a model from ignoring its instructions. The plugin is verified against the real plugin types and a mock, not a live OpenCode: if a version of OpenCode changes the hook, the plugin logs it and the prompt rule still applies.
+- AI output is not an engineering sign-off. DRC/ERC runs, tests and a human check of anything that gets manufactured or deployed are still needed.
+
+## Safety defaults
+
+Credentials (`.env`, SSH/cloud keys, `auth.json`) are denied to every agent; force-push, `sudo`, pipe-to-shell and recursive deletes of root/home are hard-denied by policy and by `plugins/guardrails.ts`; pushes, deploys, SSH and offensive scanners ask first. The orchestrator itself can only edit `PLAN.md`, `CONTEXT.md` and its briefs.
+
+## Layout
+`opencode.jsonc` (providers, MCP, permissions) | `agents/` | `commands/` | `skills/` | `plugins/` (barrier, guardrails, loop-guard, local title) | `scripts/` (nim-proxy, memory, scheduler, ledger, wt-new, models, smoke, lint, validate, redact, android-test, screenshot) | `AGENTS.md` (rules for all agents) | `MODEL-ROUTING.md` | `TESTING.md`

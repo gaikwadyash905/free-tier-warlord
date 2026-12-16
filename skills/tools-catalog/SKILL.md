@@ -10,12 +10,14 @@ Use a connected MCP tool before writing a shell workaround. If a needed capabili
 - `deepwiki`: questions about PUBLIC GitHub repos. The question leaves the machine, so never use it for private code.
 - `thinking`: structured step-by-step reasoning for hard planning or debugging.
 - `memory`: durable, non-sensitive project facts and preferences only. Never medical, financial or personal data. Orchestrator only.
-- `playwright`, `devtools`: browser flows, console, network, performance traces. Tester only.
+- `playwright`: isolated browser flows for tester, designer and security-tester.
 - `mermaid`: diagrams rendered fully locally.
 - `excalidraw`: local `.excalidraw` files with SVG/PNG export, fully local.
-- `experimental_image_generate`: AI images (default model `openrouter/recraft/recraft-v4.1-flash-v2:free`). Public prompts only; free-tier hosts may train on them.
-- `canva`: read, create and export Canva designs. It can change real designs. Orchestrator and designer only. First use needs `opencode mcp auth canva`.
-- `mitre`: MITRE ATT&CK lookup. Orchestrator, sec, re.
+- `generate_image`: available only when a connected provider exposes a compatible image-generation model. No provider/model is hard-coded in this config. Step 5 Preview is vision-input/text-output, not an image generator. Public prompts only unless the provider's privacy terms have been reviewed.
+- `canva`: DISABLED by default. To use it set `disabled: false` in opencode.jsonc and run `opencode mcp auth canva`. It can change real designs. Designer only.
+- `blender`: live Blender control (MCP for Blender add-on): scene info, viewport screenshots, run Python, asset search. `designer-3d` only. Needs Blender open with the add-on server started. It executes arbitrary Python inside Blender.
+- `kicad`: KiCad MCP Pro: project, schematic, PCB, ERC/DRC, BOM, Gerber export. `electronics` only. Needs KiCad 9+ installed (`kicad-cli`) and `uv`. It holds one active project (`set_project`).
+- `mitre`: MITRE ATT&CK lookup. security-tester only.
 
 ## Local helpers (security and reverse engineering)
 - CVE and advisory lookup: `~/.local/bin/cve` (NVD) and `~/.local/bin/osvq` (OSV.dev).
@@ -23,10 +25,13 @@ Use a connected MCP tool before writing a shell workaround. If a needed capabili
 - Python venv `~/.config/opencode/tools/venv`: capstone, pyelftools, lief, androguard, pwntools, yara-python, binwalk3, scapy, semgrep, bandit, pip-audit, python-pptx.
 - CyberChef as a Node library: `NODE_PATH=~/.config/opencode/tools/node/node_modules node -e "(async()=>{const c=await require('cyberchef');console.log((await c.bake('48656c6c6f',c.fromHex)).toString())})()"` (the require returns a Promise, so await it).
 
-## Privacy in one line
-NVIDIA's free endpoint may keep and use what it receives, so medical, financial, confidential or unfinished creative work goes to the `private` agent (zero-retention model, no web tools) or, for medical documents, to `medical`. `deepwiki`, web search and image generation send content outside; use them for public topics only.
+## Privacy boundary
+All model inference is hosted. There is no local/private LLM mode in this configuration. Do not send passwords, API keys, identifiable health records, confidential client data or unreleased IP to hosted models without explicit provider-policy review and user approval. The medical agent is for public literature and already-de-identified content only. The redactor is best-effort, not a guarantee. Remote MCPs, web search and hosted models may send prompts or excerpts outside the machine.
 
 ## Scripts in the config folder (`~/.config/opencode/scripts/`)
-- `models.sh check|fallback|use|list`: test every model with a real tool call, swap failing ones for fallbacks
+- `ledger.py launch|done|status|barrier|reset`: the orchestrator's agent ledger / barrier
+- `wt-new.sh <task>` / `--integration <goal>`: create an agent worktree and branch
+- `models.sh check|list`: test every model with a real tool call (needs NVIDIA_API_KEY)
+- `validate/validate.mjs`: validate this whole config against the real schema
 - `redact.py FILE`: remove personal identifiers locally before a model sees a document
 - `smoke.sh [--live]`: offline checks of the config; `--live` also probes the models

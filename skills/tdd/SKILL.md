@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Test-first workflow for new behaviour or a bug fix: red, green, refactor, with coverage and edge cases. Load before writing new code.
+description: "Test-first workflow for new behaviour or a bug fix (red, green, refactor), with coverage and edge cases. Load before writing new code."
 ---
 
 # Test first

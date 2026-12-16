@@ -1,7 +1,5 @@
 ---
-description: "Static reverse engineering of a binary, firmware, APK or sample you are authorised to analyse (sec agent)"
-agent: sec
-subagent: true
+description: "Static reverse engineering of a binary, firmware, APK or sample you are authorised to analyse (orchestrator-managed)"
 ---
 
 Reverse-engineer: $ARGUMENTS

@@ -7,7 +7,7 @@ description: "Use when creating diagrams, charts, scientific figures, slide deck
 | Content | Pipeline | Notes |
 |---|---|---|
 | Diagrams, charts, figures, slides | `mermaid_*`, `excalidraw_*`, matplotlib, python-pptx | all local; nothing leaves the machine |
-| Raster illustrations, "stunning visuals" | `experimental_image_generate` (default `openrouter/recraft/recraft-v4.1-flash-v2:free`, needs `OPENROUTER_API_KEY`) | PUBLIC prompts only: free-tier hosts may train on them |
+| Raster illustrations, "stunning visuals" | `generate_image` when a compatible image-generation provider is connected; no model is hard-coded here | PUBLIC prompts only unless the provider's retention and training terms have been reviewed |
 | Designs in Canva | `canva_*` (OAuth, `opencode mcp auth canva`) | sends content to Canva and can change real designs; public subjects only |
 
 ## 2. Diagrams
@@ -27,7 +27,7 @@ description: "Use when creating diagrams, charts, scientific figures, slide deck
 - python-pptx: `~/.config/opencode/tools/venv/bin/pip install python-pptx` (already installed 2026-11-17); script in `.scratch/`, output `.pptx` where the user asked. 16:9 (13.333x7.5 in), title slide, consistent colors/fonts, embed exported diagram PNGs. Verify by re-opening with python-pptx and listing slide count.
 
 ## 6. AI images (public only)
-- `experimental_image_generate` with prompt including style/composition/palette/any text; set `path`. Runs in background; report the saved path when notified.
+- `generate_image` with prompt including style/composition/palette/any text; set `path`. Runs in background; report the saved path when notified.
 
 ## 7. Hygiene
 - Never send confidential text or images to image generation or Canva. Report FILES CREATED + pipeline used + why. If a render fails, say so and fall back to local.

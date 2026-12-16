@@ -10,4 +10,4 @@ Status:
 Diff stat:
 !`git --no-pager diff HEAD --stat | tail -n 40`
 
-Launch `reviewer` (correctness, maintainability), `sec` (security of the changed code; no active testing unless the target is clearly local) and `tester` (run tests, probe edge cases) in parallel on this diff with a different lens each. Wait for all reports, then give ONE deduplicated list of findings ranked by severity with `path:line`, which lens found each, and a ship / fix-first verdict.
+Launch `reviewer` (correctness, maintainability), `security-tester` (security of the changed code; active testing only after scope confirmation) and `tester` (run tests, probe edge cases) together in ONE turn, each with a different lens. Use the orchestrator protocol: record every launch with `ledger.py`, launch independent agents together in one turn, end your turn, and do not continue until `ledger.py barrier` says BARRIER OPEN. Then give ONE deduplicated list of findings ranked by severity with `path:line`, which lens found each, and a ship / fix-first verdict.

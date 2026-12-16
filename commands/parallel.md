@@ -1,7 +1,16 @@
 ---
-description: "Deliver a larger goal with parallel agents on separate git worktrees"
+description: "Deliver a larger goal with several coders on separate git worktrees, then one integrator merges and verifies"
 ---
 
 Deliver with parallel agents: $ARGUMENTS
 
-Load the `parallel-agents` skill. Map the code (`explore`), split the goal into independent modules with disjoint file ownership and an interface contract for each, check `git status` is clean enough, then create one worktree and branch per writer (max 2 writers, 3 agents total), run them in parallel, merge into an integration branch, run the full suite, and finish with a review panel. If the pieces are coupled or share files, say so and do it sequentially instead. Never push; the user's branch changes only after approval.
+1. Load skill `parallel-agents`.
+2. Map the codebase (read-only). Run `git status --short`: worktrees start from the last commit, so uncommitted changes are invisible to them. If the task depends on them, ask the user to commit or stash first.
+3. Split the goal into independent modules with disjoint file ownership and interface contracts (use `architect` if non-trivial).
+4. For each module: `wt-new.sh <task>`, brief in `.scratch/briefs/`, ledger launch. Launch all coders in ONE turn (up to 4 coders; more are queued). Record them in `PLAN.md`.
+5. Use the orchestrator protocol: record every launch with `ledger.py`, launch independent agents together in one turn, end your turn, and do not continue until `ledger.py barrier` says BARRIER OPEN.
+6. Launch `integrator` (merges every branch into `agent/integration-<goal>`, tests). Barrier.
+7. Launch `reviewer` and `tester` on the integration branch in parallel. Barrier. Fix blocking findings in a new wave.
+8. Report. Never push. The user's branch changes only after approval, as a fast-forward.
+
+If modules share files or are tightly coupled, say so and give them to one coder instead.

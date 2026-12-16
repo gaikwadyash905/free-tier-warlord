@@ -1,79 +1,96 @@
 #!/usr/bin/env python3
-"""Static checks for this config (no OpenCode needed). Run: python3 scripts/lint-config.py"""
+"""Offline structural checks for this OpenCode config (stdlib only, no API calls).
+The deep schema check is scripts/validate/validate.mjs (needs `npm install` there); this is the quick one."""
 import json, pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
-errs, warns = [], []
+errors, warnings = [], []
 
 def strip_jsonc(s):
-    out, i, ins, esc = [], 0, False, False
+    out=[]; i=0; ins=False; esc=False
     while i < len(s):
-        c = s[i]
+        c=s[i]
         if ins:
-            out.append(c); esc = (c == "\\" and not esc)
-            if c == '"' and not esc: ins = False
-            if c != "\\": esc = False
-        elif c == '"': ins = True; out.append(c)
-        elif s.startswith("//", i):
-            while i < len(s) and s[i] != "\n": i += 1
-            continue
-        else: out.append(c)
-        i += 1
-    return re.sub(r",(\s*[}\]])", r"\1", "".join(out))
+            out.append(c); esc = (c == '\\' and not esc)
+            if c == '"' and not esc: ins=False
+            i+=1; continue
+        if c == '"': ins=True; out.append(c); i+=1; continue
+        if s.startswith('//', i):
+            j=s.find('\n', i); i = len(s) if j < 0 else j; continue
+        if s.startswith('/*', i):
+            j=s.find('*/', i+2)
+            if j < 0: raise ValueError('unclosed block comment')
+            i=j+2; continue
+        out.append(c); i+=1
+    return re.sub(r',\s*([}\]])', r'\1', ''.join(out))
 
-try: cfg = json.loads(strip_jsonc((root / "opencode.jsonc").read_text()))
-except Exception as e: sys.exit(f"opencode.jsonc is not valid JSON(C): {e}")
+try:
+    cfg = json.loads(strip_jsonc((root/'opencode.jsonc').read_text()))
+except Exception as e:
+    sys.exit(f'ERROR: opencode.jsonc is not valid JSONC: {e}')
 
-declared = {f"{p}/{m}" for p, v in cfg.get("providers", {}).items() for m in v.get("models", {})}
-def model_ok(m): return m.startswith("opencode/") or m in declared
+# V2 schema is strict: these V1-era keys make OpenCode reject the file
+for k in ('provider', 'permission', 'mcp_servers'):
+    if k in cfg: errors.append(f'top-level "{k}" is a V1 key')
+for name, srv in (cfg.get('mcp', {}).get('servers', {}) or {}).items():
+    if 'enabled' in srv: errors.append(f'mcp server {name}: "enabled" is not a V2 key, use "disabled"')
+if 'background_compaction' in (cfg.get('experimental') or {}): errors.append('experimental.background_compaction is not in the schema')
 
-if not model_ok(cfg.get("model", "")): errs.append(f"opencode.jsonc: model {cfg.get('model')} not declared")
-tm = cfg.get("agents", {}).get("title", {}).get("model")
-if tm and not model_ok(tm): errs.append(f"title model {tm} not declared")
+models = {f'{p}/{m}' for p, pv in cfg.get('providers', {}).items() for m in pv.get('models', {})}
+servers = set(cfg.get('mcp', {}).get('servers', {}))
 
 agents = {}
-for f in sorted((root / "agents").glob("*.md")):
-    t = f.read_text()
-    m = re.match(r"---\n(.*?)\n---\n", t, re.S)
-    if not m: errs.append(f"{f.name}: no frontmatter"); continue
-    fm = m.group(1); agents[f.stem] = fm
-    mod = re.search(r"(?m)^model: (\S+)", fm)
-    if not mod: errs.append(f"{f.name}: no model")
-    elif not model_ok(mod.group(1)): errs.append(f"{f.name}: model {mod.group(1)} not declared in opencode.jsonc")
-    if not re.search(r"(?m)^description: ", fm): errs.append(f"{f.name}: no description")
-    if "glm-5.3-flash-free" in t.replace("Do NOT use opencode/glm-5.3-flash-free", ""): errs.append(f"{f.name}: uses the deprecated Zen GLM model")
+for f in sorted((root/'agents').glob('*.md')):
+    m = re.match(r'^---\s*\n(.*?)\n---\s*\n', f.read_text(), re.S)
+    if not m: errors.append(f'{f.name}: missing frontmatter'); continue
+    fm = m.group(1); agents[f.stem] = (fm, f.read_text())
+    mode = re.search(r'(?m)^mode:\s*(\S+)', fm); model = re.search(r'(?m)^model:\s*(\S+)', fm)
+    if not mode or mode.group(1) not in ('primary', 'subagent', 'all'): errors.append(f'{f.name}: bad mode')
+    if not model: errors.append(f'{f.name}: no model')
+    elif model.group(1) not in models: errors.append(f'{f.name}: model {model.group(1)} not defined in providers')
+    if not re.search(r'(?m)^description:\s*\S', fm): errors.append(f'{f.name}: no description')
+    if re.search(r'(?m)^(tools|permission|temperature|top_p|prompt|disable|maxSteps):', fm): errors.append(f'{f.name}: V1 frontmatter key')
+    for a in re.findall(r'action:\s*"?([a-z0-9-]+)_\*', fm):
+        if a not in servers: errors.append(f'{f.name}: permission {a}_* matches no MCP server')
 
-builtin = {"explore", "general"}
-orch = agents.get("orchestrator", "")
-for r in re.findall(r"resource: (\S+)\n\s+effect: allow", orch):
-    if r.strip('"') not in agents and r not in builtin and "_" not in r and r != '"*"':
-        errs.append(f"orchestrator allows missing agent '{r}'")
-for name, fm in agents.items():
-    if name in ("orchestrator", "private"): continue
-    if "mode: subagent" not in fm: warns.append(f"{name}: not a subagent")
-    if name not in orch.split("## Who does what")[-1].split("## Examples")[0] and name != "private":
-        warns.append(f"{name}: not in the orchestrator's routing list")
+if cfg.get('model') not in models: errors.append('default model not defined')
+if cfg.get('default_agent') not in agents: errors.append('default_agent missing')
 
-skills = {f.parent.name for f in (root / "skills").glob("*/SKILL.md")}
-for f in (root / "skills").glob("*/SKILL.md"):
-    n = re.search(r"(?m)^name: (\S+)", f.read_text())
-    if not n or n.group(1) != f.parent.name: errs.append(f"{f}: name must be {f.parent.name}")
-for f in list((root / "agents").glob("*.md")) + list((root / "commands").glob("*.md")):
-    for s in re.findall(r"`([a-z]+(?:-[a-z]+)+)` skill|skill `([a-z-]+)`", f.read_text()):
-        s = s[0] or s[1]
-        if s not in skills: errs.append(f"{f.name}: refers to missing skill '{s}'")
-for f in (root / "commands").glob("*.md"):
-    a = re.search(r"(?m)^agent: (\S+)", f.read_text())
-    if a and a.group(1) not in agents: errs.append(f"{f.name}: agent {a.group(1)} missing")
+need = ['orchestrator', 'integrator', 'coder-a', 'coder-b', 'coder-c', 'coder-d', 'designer-3d', 'electronics', 'reviewer', 'tester', 'architect', 'security-tester']
+for n in need:
+    if n not in agents: errors.append(f'required agent missing: {n}')
+if 'orchestrator' in agents:
+    fm, txt = agents['orchestrator']
+    allowed = set(re.findall(r'action:\s*subagent,\s*resource:\s*([a-z0-9-]+)', fm))
+    for s in agents:
+        if s != 'orchestrator' and s not in allowed: errors.append(f'orchestrator cannot launch {s}')
+    for needle in ('ledger.py', 'BARRIER', 'wt-new.sh', 'Fan out by default', 'STATUS'):
+        if needle not in txt: errors.append(f'orchestrator prompt lacks "{needle}"')
+for n, (fm, txt) in agents.items():
+    if n != 'orchestrator' and not re.search(r'(?m)^mode:\s*subagent', fm): errors.append(f'{n}: must be subagent')
+    if n != 'orchestrator' and 'STATUS:' not in txt: errors.append(f'{n}: prompt never asks for the STATUS line the barrier waits on')
+for n in ('coder-a', 'coder-b', 'coder-c', 'coder-d'):
+    if n in agents and len({agents[c][1].split('---', 2)[2] for c in ('coder-a', 'coder-b', 'coder-c', 'coder-d')}) != 1:
+        errors.append('coder bodies differ; they must be identical'); break
+fams = {re.search(r'(?m)^model:\s*(\S+)', agents[c][0]).group(1) for c in ('coder-a', 'coder-b', 'coder-c', 'coder-d') if c in agents}
+if len(fams) < 3: warnings.append('coders use fewer than 3 distinct models (less diversity)')
+if 'medical' in agents and 'hosted' not in agents['medical'][1].lower(): errors.append('medical must disclose hosted inference')
 
-stale = re.compile(r"keepalive|kroki|quickchart|shodan|virustotal|verifier|monitor agent|STATUS:")
-for f in root.rglob("*"):
-    if f.is_file() and ".git" not in f.parts and f.suffix in (".md", ".jsonc", ".ts") and f.name not in ("README.md", "TESTING.md"):
-        if stale.search(f.read_text()): warns.append(f"{f.relative_to(root)}: mentions something removed")
+for p in ('ledger.py', 'wt-new.sh', 'models.sh', 'smoke.sh', 'nim-proxy.py', 'memory.py', 'scheduler.py'):
+    if not (root/'scripts'/p).exists(): errors.append(f'scripts/{p} missing')
+for p in ('barrier.ts', 'guardrails.ts', 'loop-guard.ts'):
+    if not (root/'plugins'/p).exists(): errors.append(f'plugins/{p} missing')
+for f in (root/'commands').glob('*.md'):
+    m = re.search(r'(?m)^agent:\s*(\S+)', f.read_text())
+    if m and m.group(1) not in agents: errors.append(f'commands/{f.name}: agent {m.group(1)} missing')
+skills = {p.parent.name for p in (root/'skills').glob('*/SKILL.md')}
+for f in list((root/'agents').glob('*.md')) + list((root/'commands').glob('*.md')):
+    for a, b in re.findall(r'`([a-z]+(?:-[a-z]+)+)` skill|skill `([a-z-]+)`', f.read_text()):
+        if (a or b) not in skills: errors.append(f'{f.name}: missing skill {a or b}')
+for f in [root/'opencode.jsonc', *(root/'agents').glob('*.md')]:
+    if re.search(r'groq/|gemini/|ollama/|uncensored|step-5|llama-3\.3', f.read_text().replace('Groq', '').replace('Gemini', '')):
+        errors.append(f'{f.name}: reference to a removed provider/model')
 
-sizes = {n: (root / n).stat().st_size for n in ("AGENTS.md", "agents/orchestrator.md")}
-if sum(sizes.values()) > 12000: warns.append(f"always-loaded prompt is {sum(sizes.values())} bytes; keep under about 12000")
-
-print(f"{len(agents)} agents, {len(skills)} skills, {len(list((root/'commands').glob('*.md')))} commands, {len(declared)} declared models")
-for w in warns: print("warn:", w)
-for e in errs: print("ERROR:", e)
-sys.exit(1 if errs else 0)
+print(f'{len(agents)} agents | {len(skills)} skills | {len(list((root/"commands").glob("*.md")))} commands')
+for w in warnings: print('WARN:', w)
+for e in errors: print('ERROR:', e)
+sys.exit(1 if errors else 0)

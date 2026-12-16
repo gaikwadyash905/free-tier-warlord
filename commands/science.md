@@ -1,11 +1,11 @@
 ---
-description: "Derive and numerically verify a physics, maths, algorithm or statistics result, or build and validate a simulation"
+description: "Physics, mathematics, numerical simulation: derive, implement, verify"
 agent: scientist
 subagent: true
 ---
 
-Work out and verify: $ARGUMENTS
+Physics/maths task: $ARGUMENTS
 
-Load the `physics-modeling` skill. State assumptions and units, derive, check limiting cases, verify numerically in Python under `.scratch/`, quantify uncertainty, and label every result (proved / numerically verified / simulated / literature / conjectured).
+Restate assumptions and boundary conditions. Derive analytically. Implement numerically in Python (`.scratch/`). Compare results and report relative error. Check limiting cases. State units throughout.
 
-For a simulation or a long run, also load `long-running-work`: smoke-test on a tiny case, validate against an analytic or benchmark result plus a convergence study, then run the full job in the background with logs and checkpoints under `.scratch/`. Report results with uncertainty, validation evidence, runtime and the exact commands to reproduce.
+Use `thinking_*` for multi-step derivations. Use `context7_*` for scipy/numpy/sympy docs.
