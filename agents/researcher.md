@@ -3,6 +3,7 @@ description: 'Deep research: technical papers, library docs, CVE databases, prio
 mode: subagent
 hidden: true
 model: nvidia/minimax-m3.1-flash
+steps: 24
 permissions:
   - { action: context7_*, resource: "*", effect: allow }
   - { action: deepwiki_*, resource: "*", effect: allow }

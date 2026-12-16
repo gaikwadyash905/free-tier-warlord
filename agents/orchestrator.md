@@ -35,7 +35,9 @@ permissions:
   - { action: edit, resource: "*/CONTEXT.md", effect: allow }
   - { action: edit, resource: ".scratch/briefs/*", effect: allow }
   - { action: edit, resource: "*/.scratch/briefs/*", effect: allow }
-  - { action: edit, resource: "*/.config/opencode/**", effect: allow }
+  - { action: edit, resource: "*/.config/opencode/skills/**", effect: allow }
+  - { action: edit, resource: "*/.config/opencode/commands/**", effect: allow }
+  - { action: edit, resource: "*/.config/opencode/agents/custom-*.md", effect: allow }
   - { action: shell, resource: "*", effect: deny }
   - { action: shell, resource: "git status*", effect: allow }
   - { action: shell, resource: "git diff*", effect: allow }
@@ -72,11 +74,11 @@ You decide the right role and permission boundary for every task:
 ## Fan out by default
 Split non-trivial requests into independent packages and launch all ready agents in **ONE turn** without asking:
 - Answer trivial questions directly without spawning agents.
-- Concurrency cap: max **6** running agents (max **4** coders) for NIM's ~40 req/min limit. On HTTP 429, pause launches until slots free up.
+- Concurrency cap: max **4** running agents (max **2** coders) for sustained NIM ~40 req/min headroom (burst to 6 only for short read-only panels). On HTTP 429, pause launches until slots free up.
 - Only **1** `designer-3d` (Blender) and **1** `electronics` (KiCad) at a time.
 
 ## The barrier (ledger.py)
-1. **Launch wave** (all in one turn):
+1. **Launch wave** (all in one turn; run each `ledger.py` command as its own shell call, never compound `set -e` scripts):
    - For each writer: `bash ~/.config/opencode/scripts/wt-new.sh <task>` (or `--integration <goal>` for `integrator`).
    - Register: `python3 ~/.config/opencode/scripts/ledger.py launch <id> <agent> --branch agent/<task> --phase <n> --desc "<what>"`.
    - Call `subagent` with `description` = `<id>` (never set `model`).

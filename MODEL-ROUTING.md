@@ -24,8 +24,10 @@ Everything runs on **NVIDIA NIM's free trial** through one API key. Seven models
 | `electronics` | Nemotron 3 Ultra 550B | calculation-heavy design with tool calling |
 | `architect`, `scientist`, `security-tester`, `medical` | Nemotron 3 Ultra 550B | reasoning |
 | `designer` | Nemotron 3.5 Super VL | vision for 2D design review |
-| `tester`, `ai-systems`, `daily`, `music` | GLM 5.3 Flash | cheap and fast |
+| `tester`, `ai-systems`, `daily`, `music`, `worker-fast` | GLM 5.3 Flash | cheap and fast |
 | `researcher` | MiniMax M3.1 Flash | many small lookups |
+| `worker` | Nemotron 3 Ultra 550B | dynamic deep-reasoning role |
+| `worker-vision` | Kimi K3.1 Pro | dynamic vision & 1M-context role |
 
 Change a model: edit the `model:` line in `agents/<name>.md` (or `scripts/models.sh use FROM TO`), then `scripts/smoke.sh`.
 

@@ -7,8 +7,8 @@
   // CONTEXT.md = identity, decisions, conventions, gotchas. Never put secrets in either.
   "instructions": ["PLAN.md", "CONTEXT.md"],
 
-  // Default model for anything without its own (built-in agents, compaction, titles).
-  // Every real agent pins its own model in agents/*.md.
+  // Default model for new sessions without an explicit model selection.
+  // Every specialist pins its own model in agents/*.md; compaction uses the session model.
   "model": "nvidia/glm-5.3-flash",
 
   "share": "disabled",
@@ -175,6 +175,7 @@
         "timeout": { "startup": 120000, "catalog": 30000, "execution": 120000 }
       },
       "mitre": {
+        "disabled": true,
         "type": "local",
         "command": ["uvx", "mitre-mcp"],
         "codemode": false,
@@ -205,9 +206,10 @@
       // scripts, which the designer needs to save .blend files and export STL/GLB. The agent
       // is confined by prompt + permissions instead. Telemetry is disabled.
       "blender": {
+        "disabled": true,
         "type": "local",
         "command": ["uvx", "mcp-for-blender"],
-        "environment": { "BLENDER_HOST": "localhost", "BLENDER_PORT": "9876", "DISABLE_TELEMETRY": "true" },
+        "environment": { "BLENDER_HOST": "localhost", "BLENDER_PORT": "9876", "BLENDER_MCP_SAFE_MODE": "true", "DISABLE_TELEMETRY": "true" },
         "codemode": false,
         "timeout": { "startup": 180000, "catalog": 60000, "execution": 300000 }
       },
@@ -217,6 +219,7 @@
       // runtime with kicad_set_project() so the agent can point it at its own worktree.
       // Profile "build" + mode "write" = plan/preview/apply/verify/rollback edit workflow.
       "kicad": {
+        "disabled": true,
         "type": "local",
         "command": ["uvx", "kicad-mcp-pro"],
         "environment": { "KICAD_MCP_PROFILE": "build", "KICAD_MCP_OPERATING_MODE": "write" },
@@ -229,6 +232,18 @@
         "disabled": true,
         "type": "remote", "url": "https://mcp.canva.com/mcp", "codemode": false,
         "timeout": { "startup": 60000, "catalog": 90000, "execution": 180000 }
+      },
+      "browse": {
+        "type": "local",
+        "command": [
+          "/home/gaikwadyash905/.local/bin/browse",
+          "mcp"
+        ],
+        "cwd": "/home/gaikwadyash905",
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        }
       }
     }
   },
@@ -243,7 +258,7 @@
     "subagent_depth": 1
   },
 
-  "compaction": { "auto": true, "keep": { "tokens": 32000 }, "buffer": "20%" },
+  "compaction": { "auto": true, "background": true, "keep": { "tokens": 32000 }, "buffer": "20%" },
 
   // ── Permissions: last matching rule wins; agents/*.md rules are appended after these ──
   "permissions": [
@@ -264,6 +279,7 @@
     { "action": "blender_*", "resource": "*", "effect": "deny" },
     { "action": "kicad_*", "resource": "*", "effect": "deny" },
     { "action": "playwright_*", "resource": "*", "effect": "deny" },
+    { "action": "browse_*", "resource": "*", "effect": "deny" },
     { "action": "chrome-devtools_*", "resource": "*", "effect": "deny" },
     { "action": "context7_*", "resource": "*", "effect": "deny" },
     { "action": "deepwiki_*", "resource": "*", "effect": "deny" },
@@ -443,6 +459,16 @@
     { "action": "glob", "resource": "*.config/opencode/auth.json", "effect": "deny" },
     { "action": "shell", "resource": "*/.config/opencode/auth.json*", "effect": "deny" },
     { "action": "shell", "resource": "* .config/opencode/auth.json*", "effect": "deny" },
+    { "action": "read", "resource": "*.config/opencode/keys.json*", "effect": "deny" },
+    { "action": "edit", "resource": "*.config/opencode/keys.json*", "effect": "deny" },
+    { "action": "grep", "resource": "*.config/opencode/keys.json*", "effect": "deny" },
+    { "action": "glob", "resource": "*.config/opencode/keys.json*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.config/opencode/keys.json*", "effect": "deny" },
+    { "action": "shell", "resource": "* .config/opencode/keys.json*", "effect": "deny" },
+    { "action": "read", "resource": "*.envrc*", "effect": "deny" },
+    { "action": "edit", "resource": "*.envrc*", "effect": "deny" },
+    { "action": "read", "resource": "*terraform.tfstate*", "effect": "deny" },
+    { "action": "edit", "resource": "*terraform.tfstate*", "effect": "deny" },
     { "action": "read", "resource": "*.env", "effect": "deny" },
     { "action": "edit", "resource": "*.env", "effect": "deny" },
     { "action": "grep", "resource": "*.env", "effect": "deny" },
@@ -631,6 +657,9 @@
     { "action": "tool.use", "resource": "shell:* | sudo *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*opencode.db*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*opencode/auth.json*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.config/opencode/keys.json*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.config/opencode/keys.json*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*opencode/keys.json*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push *--force*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push -f*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push * -f*", "effect": "deny" },

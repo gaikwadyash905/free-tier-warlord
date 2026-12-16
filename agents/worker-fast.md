@@ -3,6 +3,7 @@ description: "Dynamic fast specialist for research, triage, verification, and qu
 mode: subagent
 hidden: true
 model: nvidia/glm-5.3-flash
+steps: 20
 permissions:
   - { action: context7_*, resource: "*", effect: allow }
   - { action: deepwiki_*, resource: "*", effect: allow }

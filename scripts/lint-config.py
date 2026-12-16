@@ -37,6 +37,14 @@ if 'background_compaction' in (cfg.get('experimental') or {}): errors.append('ex
 
 models = {f'{p}/{m}' for p, pv in cfg.get('providers', {}).items() for m in pv.get('models', {})}
 servers = set(cfg.get('mcp', {}).get('servers', {}))
+denied_mcps = {
+    r.get('action', '')[:-2]
+    for r in cfg.get('permissions', [])
+    if r.get('effect') == 'deny' and r.get('resource') == '*' and str(r.get('action', '')).endswith('_*')
+}
+for srv_name, srv_cfg in (cfg.get('mcp', {}).get('servers', {}) or {}).items():
+    if not srv_cfg.get('disabled', False) and srv_name not in denied_mcps:
+        errors.append(f'mcp server "{srv_name}" is enabled without a global "{srv_name}_*" deny rule in permissions')
 
 agents = {}
 for f in sorted((root/'agents').glob('*.md')):

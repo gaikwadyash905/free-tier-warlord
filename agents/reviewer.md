@@ -3,6 +3,7 @@ description: Independent code review using a different model family from the cod
 mode: subagent
 hidden: true
 model: nvidia/kimi-k3.1-pro
+steps: 24
 permissions:
   - { action: context7_*, resource: "*", effect: allow }
   - { action: thinking_*, resource: "*", effect: allow }

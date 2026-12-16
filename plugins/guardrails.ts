@@ -16,10 +16,16 @@ import { appendFileSync, mkdirSync } from "node:fs"
 
 const LOG_FILE = "/tmp/opencode/guardrails.log"
 
+function maskSecrets(s: string): string {
+  return s
+    .replace(/\b(Bearer\s+)[A-Za-z0-9._-]{8,}/gi, "$1[REDACTED]")
+    .replace(/\b(nvapi-|sk-|ghp_)[A-Za-z0-9_-]{8,}/g, "$1[REDACTED]")
+}
+
 function log(line: string) {
   try {
-    mkdirSync("/tmp/opencode", { recursive: true })
-    appendFileSync(LOG_FILE, `${new Date().toISOString()} ${line}\n`)
+    mkdirSync("/tmp/opencode", { recursive: true, mode: 0o700 })
+    appendFileSync(LOG_FILE, `${new Date().toISOString()} ${maskSecrets(line)}\n`, { mode: 0o600 })
   } catch {
     /* never throw from logging */
   }

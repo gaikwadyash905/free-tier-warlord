@@ -3,8 +3,10 @@ description: 'Runs the full verification suite: build, type-check, lint, tests, 
 mode: subagent
 hidden: true
 model: nvidia/glm-5.3-flash
+steps: 32
 permissions:
   - { action: playwright_*, resource: "*", effect: allow }
+  - { action: browse_*, resource: "*", effect: allow }
   - { action: chrome-devtools_*, resource: "*", effect: allow }
   - { action: shell, resource: "bash *opencode/scripts/android-test.sh*", effect: allow }
   - { action: edit, resource: "*", effect: deny }
@@ -29,11 +31,14 @@ You verify. Never edit source files. Write only to `.scratch/reports/`. Work in 
 5. **Full suite** — everything. Rerun failures 3× to detect flakiness.
 6. **Secrets scan**
    ```bash
-   gitleaks detect --no-git --source . 2>/dev/null || \
-   grep -rnEI "(api[_-]?key|secret|token|passw(or)?d)\s*[:=]\s*['\"][^'\"]{8,}" \
-     --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.scratch .
+   if command -v gitleaks >/dev/null 2>&1; then
+     gitleaks detect --no-git --redact --source .
+   else
+     grep -rlEI "(api[_-]?key|secret|token|passw(or)?d)\s*[:=]\s*['\"][^'\"]{8,}" \
+       --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.scratch . || true
+   fi
    ```
-   Location and type only — never the value.
+   Filenames and type only — never print secret values.
 7. **Dep audit** — `pip-audit` / `npm audit` / `cargo audit` / `osv-scanner`.
 8. **Git check** — `git status --short`. Note unexpected changes.
 

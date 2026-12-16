@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin"
+import { createHash } from "node:crypto"
 import { appendFileSync, mkdirSync } from "node:fs"
 
 // loop-guard: inspired by Hermes Agent's loop/stuck guards and Antigravity's
@@ -22,10 +23,16 @@ const EXEMPT_TOOLS = new Set(["question", "subagent"])
 
 const sessionHistory = new Map<string, string[]>()
 
+function maskSecrets(s: string): string {
+  return s
+    .replace(/\b(Bearer\s+)[A-Za-z0-9._-]{8,}/gi, "$1[REDACTED]")
+    .replace(/\b(nvapi-|sk-|ghp_)[A-Za-z0-9_-]{8,}/g, "$1[REDACTED]")
+}
+
 function log(line: string): void {
   try {
-    mkdirSync("/tmp/opencode", { recursive: true })
-    appendFileSync(LOG_FILE, `${new Date().toISOString()} ${line}\n`)
+    mkdirSync("/tmp/opencode", { recursive: true, mode: 0o700 })
+    appendFileSync(LOG_FILE, `${new Date().toISOString()} ${maskSecrets(line)}\n`, { mode: 0o600 })
   } catch {
     /* never throw from logging */
   }
@@ -41,7 +48,8 @@ export function signatureOf(tool: string, input: unknown): string {
       raw = String(input)
     }
   }
-  return `${tool}:${raw.slice(0, 300)}`
+  const digest = createHash("sha256").update(raw).digest("hex").slice(0, 16)
+  return `${tool}:${digest}:${raw.slice(0, 80)}`
 }
 
 /** Pure decision function (unit-tested): returns a block reason, or undefined to allow. */

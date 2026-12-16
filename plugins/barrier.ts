@@ -33,8 +33,8 @@ interface Ledger {
 
 function log(line: string): void {
   try {
-    mkdirSync("/tmp/opencode", { recursive: true })
-    appendFileSync(LOG_FILE, `${new Date().toISOString()} ${line}\n`)
+    mkdirSync("/tmp/opencode", { recursive: true, mode: 0o700 })
+    appendFileSync(LOG_FILE, `${new Date().toISOString()} ${line}\n`, { mode: 0o600 })
   } catch {
     /* never throw from logging */
   }

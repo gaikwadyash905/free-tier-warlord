@@ -10,7 +10,7 @@ One orchestrator that runs a team of agents in parallel, free to run on NVIDIA N
 4. When all coders are done, **one `integrator` agent** verifies each branch stayed in its files, merges them all into `agent/integration-<goal>`, wires shared files, and runs the full tests.
 5. `reviewer` + `tester` (+ `security-tester`) check the integration branch in parallel. You get a report and one fast-forward command. Nothing is ever pushed, and your branch only moves when you approve.
 
-## Agents (19)
+## Agents (22)
 
 | Agent | Role | Model |
 |---|---|---|
@@ -21,6 +21,7 @@ One orchestrator that runs a team of agents in parallel, free to run on NVIDIA N
 | `electronics` | **KiCad** via the KiCad MCP: schematic, PCB, ERC/DRC, BOM, Gerbers, firmware plan | Nemotron 3 Ultra |
 | `reviewer`, `tester`, `security-tester`, `architect` | verification and design | Kimi, GLM Flash, Nemotron Ultra |
 | `researcher`, `scientist`, `ai-systems`, `designer`, `medical`, `music`, `daily` | specialists | see `MODEL-ROUTING.md` |
+| `worker`, `worker-fast`, `worker-vision` | dynamic Antigravity-style roles | Nemotron 3 Ultra, GLM 5.3 Flash, Kimi K3.1 Pro |
 
 Slash commands: `/design`, `/parallel`, `/feature`, `/teamwork`, `/grill-me`, `/boost`, `/compact`, `/schedule`, `/proxy`, `/3d`, `/electronics`, `/status`, `/merge`, `/panel`, `/race`, `/test`, `/review`, and more (`commands/`).
 
@@ -66,7 +67,7 @@ Use it in a git repository with at least one commit (worktrees start from the la
 
 ## Safety defaults
 
-Credentials (`.env`, SSH/cloud keys, `auth.json`) are denied to every agent; force-push, `sudo`, pipe-to-shell and recursive deletes of root/home are hard-denied by policy and by `plugins/guardrails.ts`; pushes, deploys, SSH and offensive scanners ask first. The orchestrator itself can only edit `PLAN.md`, `CONTEXT.md` and its briefs.
+Credentials (`.env`, `keys.json`, SSH/cloud keys, `auth.json`) are denied to every agent; force-push, pipe-to-shell/sudo, and recursive deletes of root/home are hard-denied by policy and by `plugins/guardrails.ts`; `sudo`, pushes, deploys, SSH and offensive scanners ask first. The orchestrator can edit `PLAN.md`, `CONTEXT.md`, `.scratch/briefs/`, and self-development skills/commands/custom-agents (core config edits ask).
 
 ## Layout
 `opencode.jsonc` (providers, MCP, permissions) | `agents/` | `commands/` | `skills/` | `plugins/` (barrier, guardrails, loop-guard, local title) | `scripts/` (nim-proxy, memory, scheduler, ledger, wt-new, models, smoke, lint, validate, redact, android-test, screenshot) | `AGENTS.md` (rules for all agents) | `MODEL-ROUTING.md` | `TESTING.md`
