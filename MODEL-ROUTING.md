@@ -17,7 +17,7 @@ Everything runs on **NVIDIA NIM's free trial** through one API key. Seven models
 | `coder-a` | Laguna XS 2.1 | coding-focused model |
 | `coder-b` | MiniMax M3.1 Flash | fast agentic coder |
 | `coder-c` | GLM 5.3 Flash | fast agentic coder |
-| `coder-d` | Mistral Large 4 | different family for race/diversity |
+| `coder-d` | Qwen 4 35B-A3B | different family for race/diversity |
 | `integrator` | Nemotron 3 Ultra 550B | strongest reasoner for merges and conflicts |
 | `reviewer` | Kimi K3.1 Pro | not a coder model family, so an independent view |
 | `designer-3d` | Kimi K3.1 Pro | vision (it looks at the Blender viewport) and strong CAD/bpy scripting |

@@ -2,7 +2,7 @@
 description: "Implements one scoped task inside its own git worktree and branch (agent/<task>). Test-first, small commits, stays inside its owned paths. Several run in parallel; the integrator merges them."
 mode: subagent
 hidden: true
-model: nvidia/mistral-large-4
+model: nvidia/qwen4-35b
 permissions:
   - { action: context7_*, resource: "*", effect: allow }
   - { action: deepwiki_*, resource: "*", effect: allow }

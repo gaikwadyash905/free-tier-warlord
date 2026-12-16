@@ -407,9 +407,12 @@ def cmd_serve(port: int, rpm: int) -> None:
     srv.serve_forever()
 
 
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def is_running(port: int) -> dict[str, Any] | None:
     try:
-        with urllib.request.urlopen(f"http://{DEFAULT_HOST}:{port}/health", timeout=1.5) as r:
+        with _NO_PROXY_OPENER.open(f"http://{DEFAULT_HOST}:{port}/health", timeout=1.5) as r:
             return json.load(r)
     except Exception:
         return None
@@ -463,7 +466,7 @@ def main() -> int:
         return 0
     if args.cmd == "status":
         try:
-            with urllib.request.urlopen(f"http://{DEFAULT_HOST}:{args.port}/stats", timeout=2.0) as r:
+            with _NO_PROXY_OPENER.open(f"http://{DEFAULT_HOST}:{args.port}/stats", timeout=2.0) as r:
                 print(json.dumps(json.load(r), indent=2))
                 return 0
         except Exception:

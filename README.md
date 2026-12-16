@@ -15,7 +15,7 @@ One orchestrator that runs a team of agents in parallel, free to run on NVIDIA N
 | Agent | Role | Model |
 |---|---|---|
 | `orchestrator` | plans, fans out, waits, reports. Never edits code | Kimi K3.1 Pro |
-| `coder-a..d` | implement in their own worktree | Laguna XS 2.1, MiniMax M3.1 Flash, GLM 5.3 Flash, Mistral Large 4 |
+| `coder-a..d` | implement in their own worktree | Laguna XS 2.1, MiniMax M3.1 Flash, GLM 5.3 Flash, Qwen 4 35B |
 | `integrator` | the single merge + verify agent | Nemotron 3 Ultra |
 | `designer-3d` | **Blender** via the Blender MCP; looks at its own viewport; CAD, STL/STEP, DFM | Kimi K3.1 Pro (vision) |
 | `electronics` | **KiCad** via the KiCad MCP: schematic, PCB, ERC/DRC, BOM, Gerbers, firmware plan | Nemotron 3 Ultra |

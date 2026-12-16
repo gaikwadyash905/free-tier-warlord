@@ -5,6 +5,7 @@ hidden: true
 model: nvidia/glm-5.3-flash
 permissions:
   - { action: playwright_*, resource: "*", effect: allow }
+  - { action: chrome-devtools_*, resource: "*", effect: allow }
   - { action: shell, resource: "bash *opencode/scripts/android-test.sh*", effect: allow }
   - { action: edit, resource: "*", effect: deny }
   - { action: edit, resource: ".scratch/reports/*", effect: allow }

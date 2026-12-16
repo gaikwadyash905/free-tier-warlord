@@ -98,9 +98,9 @@
         },
         // coder-d: a different family from coders a-c, so races and cross-checks are diverse
         // (the reviewer is Kimi, a family none of the coders use).
-        "mistral-large-4": {
-          "name": "Mistral Large 4 (NIM trial)",
-          "modelID": "mistralai/mistral-large-4-1t-a52b",
+        "qwen4-35b": {
+          "name": "Qwen 4 35B-A3B (NIM trial)",
+          "modelID": "qwen/qwen4-35b-a3b",
           "limit": { "context": 131072, "output": 32768 },
           "capabilities": { "tools": true, "input": ["text"], "output": ["text"] }
         }
@@ -190,6 +190,12 @@
         "codemode": false,
         "timeout": { "startup": 180000, "catalog": 60000, "execution": 300000 }
       },
+      "chrome-devtools": {
+        "type": "local",
+        "command": ["npx", "-y", "chrome-devtools-mcp@latest"],
+        "codemode": false,
+        "timeout": { "startup": 180000, "catalog": 60000, "execution": 300000 }
+      },
 
       // 3D: Blender. One-time setup (see README): `uvx mcp-for-blender install-addon`, enable
       // "Interface: MCP for Blender" in Preferences > Add-ons, then in the 3D viewport press N >
@@ -258,6 +264,7 @@
     { "action": "blender_*", "resource": "*", "effect": "deny" },
     { "action": "kicad_*", "resource": "*", "effect": "deny" },
     { "action": "playwright_*", "resource": "*", "effect": "deny" },
+    { "action": "chrome-devtools_*", "resource": "*", "effect": "deny" },
     { "action": "context7_*", "resource": "*", "effect": "deny" },
     { "action": "deepwiki_*", "resource": "*", "effect": "deny" },
     { "action": "mermaid_*", "resource": "*", "effect": "deny" },

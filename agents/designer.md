@@ -9,6 +9,7 @@ permissions:
   - { action: excalidraw_*, resource: "*", effect: allow }
   - { action: parallel_*, resource: "*", effect: allow }
   - { action: playwright_*, resource: "*", effect: allow }
+  - { action: chrome-devtools_*, resource: "*", effect: allow }
   - { action: canva_*, resource: "*", effect: allow }
   - { action: shell, resource: "git push*", effect: deny }
   - { action: shell, resource: "git merge*", effect: deny }
