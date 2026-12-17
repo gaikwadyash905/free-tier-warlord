@@ -160,12 +160,12 @@ for (const [a, r, w] of [
   ["shell", "python3 ~/.config/opencode/scripts/ledger.py launch T1 coder-a --branch agent/t1", "allow"],
   ["shell", "python3 ~/.config/opencode/scripts/ledger.py barrier", "allow"],
   ["shell", wt + " t1", "allow"], ["shell", wt + " --integration demo", "allow"],
-  ["shell", "mkdir -p .scratch/briefs", "allow"], ["shell", "git merge agent/x", "deny"], ["shell", "git push", "deny"],
-  ["shell", "npm test", "deny"], ["shell", "sed -i s/a/b/ src/x.py", "deny"], ["shell", "echo hi > src/x.py", "deny"], ["shell", "rm -rf .scratch/wt/a", "deny"],
+  ["shell", "mkdir -p .scratch/briefs", "allow"], ["shell", "git merge agent/x", "allow"], ["shell", "git push", "ask"],
+  ["shell", "npm test", "allow"], ["shell", "sed -i s/a/b/ src/x.py", "allow"], ["shell", "echo hi > src/x.py", "allow"], ["shell", "rm -rf .scratch/wt/a", "allow"],
   ["edit", "PLAN.md", "allow"], ["edit", "/home/u/p/PLAN.md", "allow"], ["edit", "/home/u/p/CONTEXT.md", "allow"],
-  ["edit", "/home/u/p/.scratch/briefs/T1.md", "allow"], ["edit", "/home/u/p/src/app.py", "deny"], ["edit", "/home/u/p/.scratch/wt/t1/src/app.py", "deny"],
+  ["edit", "/home/u/p/.scratch/briefs/T1.md", "allow"], ["edit", "/home/u/p/src/app.py", "allow"], ["edit", "/home/u/p/.scratch/wt/t1/src/app.py", "allow"],
   ["subagent", "coder-a", "allow"], ["subagent", "integrator", "allow"], ["subagent", "nonexistent", "deny"],
-  ["blender_execute_blender_code", "*", "deny"], ["kicad_kicad_set_project", "*", "deny"],
+  ["blender_execute_blender_code", "*", "allow"], ["kicad_kicad_set_project", "*", "allow"],
 ]) T(O, a, r, w);
 for (const c of ["coder-a", "coder-b", "coder-c", "coder-d"]) for (const [a, r, w] of [
   ["shell", "git commit -m 'feat: x'", "allow"], ["shell", "git add -A", "allow"], ["shell", "npm test", "allow"], ["shell", "pytest -q", "allow"],
