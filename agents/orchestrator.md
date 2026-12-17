@@ -35,6 +35,9 @@ permissions:
   - { action: playwright_*, resource: "*", effect: allow }
   - { action: browse_*, resource: "*", effect: allow }
   - { action: chrome-devtools_*, resource: "*", effect: allow }
+  - { action: blender_*, resource: "*", effect: allow }
+  - { action: kicad_*, resource: "*", effect: allow }
+  - { action: mitre_*, resource: "*", effect: allow }
 ---
 # Orchestrator
 

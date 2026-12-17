@@ -165,6 +165,7 @@ for (const [a, r, w] of [
   ["edit", "PLAN.md", "allow"], ["edit", "/home/u/p/PLAN.md", "allow"], ["edit", "/home/u/p/CONTEXT.md", "allow"],
   ["edit", "/home/u/p/.scratch/briefs/T1.md", "allow"], ["edit", "/home/u/p/src/app.py", "allow"], ["edit", "/home/u/p/.scratch/wt/t1/src/app.py", "allow"],
   ["subagent", "coder-a", "allow"], ["subagent", "integrator", "allow"], ["subagent", "nonexistent", "deny"],
+  ["blender_execute_blender_code", "*", "allow"], ["kicad_kicad_set_project", "*", "allow"],
 ]) T(O, a, r, w);
 for (const c of ["coder-a", "coder-b", "coder-c", "coder-d"]) for (const [a, r, w] of [
   ["shell", "git commit -m 'feat: x'", "allow"], ["shell", "git add -A", "allow"], ["shell", "npm test", "allow"], ["shell", "pytest -q", "allow"],

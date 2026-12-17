@@ -174,7 +174,6 @@
         "timeout": { "startup": 120000, "catalog": 30000, "execution": 120000 }
       },
       "mitre": {
-        "disabled": true,
         "type": "local",
         "command": ["uvx", "mitre-mcp"],
         "timeout": { "startup": 240000, "catalog": 60000, "execution": 120000 }
@@ -202,7 +201,6 @@
       // scripts, which the designer needs to save .blend files and export STL/GLB. The agent
       // is confined by prompt + permissions instead. Telemetry is disabled.
       "blender": {
-        "disabled": true,
         "type": "local",
         "command": ["uvx", "mcp-for-blender"],
         "environment": { "BLENDER_HOST": "localhost", "BLENDER_PORT": "9876", "BLENDER_MCP_SAFE_MODE": "true", "DISABLE_TELEMETRY": "true" },
@@ -215,7 +213,6 @@
       // runtime with kicad_set_project() so the agent can point it at its own worktree.
       // Profile "build" + mode "write" = plan/preview/apply/verify/rollback edit workflow.
       "kicad": {
-        "disabled": true,
         "type": "local",
         "command": ["uvx", "kicad-mcp-pro"],
         "environment": { "KICAD_MCP_PROFILE": "build", "KICAD_MCP_OPERATING_MODE": "write" },
