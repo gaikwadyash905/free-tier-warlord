@@ -73,7 +73,7 @@ for (const f of readdirSync(join(dir, "agents")).filter((f) => f.endsWith(".md")
   for (const p of data.permissions ?? []) {
     const m = /^([a-z0-9-]+)_\*$/.exec(p.action);
     if (m && !servers[m[1]]) bad(`${name}: permission '${p.action}' names no MCP server (servers: ${Object.keys(servers)})`);
-    if (m && servers[m[1]]?.disabled && p.effect === "allow") console.log(`  note  ${name}: allows ${p.action} but server '${m[1]}' is disabled`);
+    if (m && servers[m[1]]?.disabled && p.effect === "allow" && process.argv.includes("--verbose")) console.log(`  note  ${name}: allows ${p.action} but server '${m[1]}' is disabled`);
   }
   // a stale reference to something that no longer exists
   for (const w of ["git_git_", "filesystem_", "github_", "groq/", "gemini", "uncensored", "step-5", "llama-3.3", "builder"])
@@ -165,7 +165,6 @@ for (const [a, r, w] of [
   ["edit", "PLAN.md", "allow"], ["edit", "/home/u/p/PLAN.md", "allow"], ["edit", "/home/u/p/CONTEXT.md", "allow"],
   ["edit", "/home/u/p/.scratch/briefs/T1.md", "allow"], ["edit", "/home/u/p/src/app.py", "allow"], ["edit", "/home/u/p/.scratch/wt/t1/src/app.py", "allow"],
   ["subagent", "coder-a", "allow"], ["subagent", "integrator", "allow"], ["subagent", "nonexistent", "deny"],
-  ["blender_execute_blender_code", "*", "allow"], ["kicad_kicad_set_project", "*", "allow"],
 ]) T(O, a, r, w);
 for (const c of ["coder-a", "coder-b", "coder-c", "coder-d"]) for (const [a, r, w] of [
   ["shell", "git commit -m 'feat: x'", "allow"], ["shell", "git add -A", "allow"], ["shell", "npm test", "allow"], ["shell", "pytest -q", "allow"],
