@@ -152,12 +152,14 @@
       "thinking": {
         "type": "local",
         "command": ["npx", "-y", "@modelcontextprotocol/server-sequential-thinking@2.2.0"],
+        "protocol": "2026-07-28",
         "codemode": false,
         "timeout": { "startup": 90000, "catalog": 30000, "execution": 60000 }
       },
       "memory": {
         "type": "local",
         "command": ["npx", "-y", "@modelcontextprotocol/server-memory@2.2.1"],
+        "protocol": "2026-07-28",
         "environment": { "MEMORY_FILE_PATH": "{env:HOME}/.config/opencode/memory.json" },
         "codemode": false,
         "timeout": { "startup": 90000, "catalog": 30000, "execution": 60000 }
@@ -176,6 +178,7 @@
       "mitre": {
         "type": "local",
         "command": ["uvx", "mitre-mcp"],
+        "protocol": "2026-07-28",
         "timeout": { "startup": 240000, "catalog": 60000, "execution": 120000 }
       },
       "parallel": {
